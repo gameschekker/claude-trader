@@ -1,0 +1,58 @@
+name: Claude Trader
+version: "0.2.0"
+slug: claude_trader
+description: Swing-Trading-Bot mit Claude als Analyst und festen Risiko-Grenzen (nur Long, kein Hebel)
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+services:
+  - mqtt:want
+options:
+  mode: paper
+  anthropic_api_key: ""
+  ib_host: local-ib-gateway
+  model: claude-sonnet-5-5
+  review_model: claude-haiku-5-5
+  api_budget_usd_per_day: 0.8
+  capital_limit_eur: 0
+  max_positions: 3
+  max_position_pct: 0.35
+  risk_per_trade_pct: 0.02
+  daily_loss_limit_pct: 0.03
+  max_drawdown_pct: 0.15
+  max_holding_days: 10
+  commodities_enabled: true
+  max_commodity_positions: 1
+  event_scan_enabled: true
+  analog_years: 15
+  learning_min_samples: 8
+  market_data_type: 3
+  price_in_per_mtok: 3.0
+  price_out_per_mtok: 15.0
+schema:
+  mode: list(paper|live)
+  anthropic_api_key: password
+  ib_host: str
+  model: str
+  review_model: str
+  api_budget_usd_per_day: float(0,5)
+  capital_limit_eur: float(0,)
+  max_positions: int(1,6)
+  max_position_pct: float(0.05,0.5)
+  risk_per_trade_pct: float(0.005,0.05)
+  daily_loss_limit_pct: float(0.01,0.1)
+  max_drawdown_pct: float(0.05,0.5)
+  max_holding_days: int(1,30)
+  commodities_enabled: bool
+  max_commodity_positions: int(0,2)
+  event_scan_enabled: bool
+  analog_years: int(3,25)
+  learning_min_samples: int(5,50)
+  market_data_type: list(1|3)
+  price_in_per_mtok: float
+  price_out_per_mtok: float
+  universe:
+    - str?

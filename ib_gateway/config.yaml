@@ -1,0 +1,28 @@
+name: IB Gateway
+version: "0.1.0"
+slug: ib_gateway
+description: Interactive Brokers Gateway (headless, mit IBC-Autologin) für den Claude Trader
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: services
+boot: auto
+options:
+  username: ""
+  password: ""
+  trading_mode: paper
+  auto_restart_time: "11:55 PM"
+  java_heap_mb: 768
+  vnc_password: ""
+schema:
+  username: str
+  password: password
+  trading_mode: list(paper|live|both)
+  auto_restart_time: str
+  java_heap_mb: int(512,2048)
+  vnc_password: password?
+ports:
+  5900/tcp: null
+ports_description:
+  5900/tcp: VNC zur Fehlersuche beim Login (nur mit vnc_password, sonst aus)
