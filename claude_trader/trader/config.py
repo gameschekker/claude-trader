@@ -148,6 +148,8 @@ class Settings:
         return cls.from_dict(data)
 
     def validate(self) -> None:
+        # HA liefert Auswahlfelder als Text ("3") – in Zahlen umwandeln
+        self.market_data_type = int(self.market_data_type)
         if self.mode not in ("paper", "live"):
             raise ValueError("mode muss 'paper' oder 'live' sein")
         if not 0 < self.max_position_pct <= 1:

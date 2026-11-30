@@ -1,5 +1,5 @@
 name: Claude Trader
-version: "0.2.0"
+version: "0.2.1"
 slug: claude_trader
 description: Swing-Trading-Bot mit Claude als Analyst und festen Risiko-Grenzen (nur Long, kein Hebel)
 arch:
