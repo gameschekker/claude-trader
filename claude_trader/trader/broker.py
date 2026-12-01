@@ -12,7 +12,7 @@ from datetime import date
 
 import pandas as pd
 
-from .config import BLOCKED_NAME_WORDS
+from .config import BLOCKED_NAME_WORDS, COMMODITY_FALLBACK_EXCHANGES
 from .fees import FeeModel
 from .models import Account, Order, Position, Quote
 
@@ -71,12 +71,18 @@ class IBBroker(Broker):
         if symbol not in self._contracts:
             from ib_async import Contract, Stock
             isin = self.s.commodities.get(symbol)
-            if isin:  # Rohstoff-ETC: über die ISIN auf Xetra suchen
-                c = Contract(secType="STK", secIdType="ISIN", secId=isin,
-                             exchange=self.s.exchange, currency=self.s.currency)
+            if isin:  # Rohstoff-ETC: über die ISIN suchen, zuerst Xetra, dann andere Euro-Börsen
+                details = []
+                for exch in (self.s.exchange, *COMMODITY_FALLBACK_EXCHANGES):
+                    c = Contract(secType="STK", secIdType="ISIN", secId=isin,
+                                 exchange=exch, currency=self.s.currency)
+                    details = self.ib.reqContractDetails(c)
+                    if details:
+                        if exch != self.s.exchange:
+                            log.info("%s nicht an %s gelistet, nutze %s", symbol, self.s.exchange, exch)
+                        break
             else:
-                c = Stock(symbol, self.s.exchange, self.s.currency)
-            details = self.ib.reqContractDetails(c)
+                details = self.ib.reqContractDetails(Stock(symbol, self.s.exchange, self.s.currency))
             if not details:
                 self._contracts[symbol] = None
             elif is_blocked_product(details[0].longName or ""):

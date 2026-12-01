@@ -25,7 +25,7 @@ Zwei Home-Assistant-Add-ons für den Raspberry Pi 5:
 
 ## Neu in 0.2
 
-**Rohstoffe:** Neben dem DAX 40 handelt der Bot Rohstoff-ETCs auf Xetra, die er über die ISIN findet:
+**Rohstoffe:** Neben dem DAX 40 handelt der Bot Rohstoff-ETCs, die er über die ISIN findet. Gesucht wird zuerst auf Xetra; führt IBKR ein ETC dort nicht, nimmt der Bot die erste Euro-Notierung an Borsa Italiana, Euronext Paris, Euronext Amsterdam oder gettex:
 
 | Kürzel | Produkt | ISIN |
 |---|---|---|

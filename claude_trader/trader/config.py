@@ -22,7 +22,7 @@ DEFAULT_UNIVERSE = [
     "RHM", "RWE", "SAP", "SHL", "SIE", "SRT3", "SY1", "VNA", "VOW3", "ZAL",
 ]
 
-# Rohstoffe über ETCs auf Xetra, gefunden per ISIN. Nur ungehebelte Long-Produkte.
+# Rohstoffe über ETCs, gefunden per ISIN (zuerst Xetra, sonst andere Euro-Börse). Nur ungehebelte Long-Produkte.
 # Edelmetalle physisch hinterlegt; Brent ist swap-basiert, voll besichert,
 # auf Futures (Rolleffekte) und in USD notiert (Währungseinfluss).
 DEFAULT_COMMODITIES = {
@@ -31,6 +31,10 @@ DEFAULT_COMMODITIES = {
     "PLATIN": "IE00B4LHWP62",   # iShares Physical Platinum
     "BRENT": "JE00B78CGV99",    # WisdomTree Brent Crude Oil
 }
+
+# Viele ETCs führt IBKR nicht an Xetra. Dann wird die ISIN der Reihe nach an
+# diesen Euro-Börsen gesucht (Borsa Italiana, Euronext Paris/Amsterdam, gettex).
+COMMODITY_FALLBACK_EXCHANGES = ("BVME.ETF", "SBF", "AEB", "GETTEX")
 
 # Diese Begriffe im Produktnamen führen zur Sperre (Hebel/Short-Produkte)
 BLOCKED_NAME_WORDS = ("LEVERAGED", "LEV ", "SHORT", "2X", "3X", "-1X", "INVERSE", "BEAR", "BULL")
