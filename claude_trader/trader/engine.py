@@ -37,6 +37,14 @@ def is_trading_day(d: date) -> bool:
     return d.weekday() < 5 and d.isoformat() not in XETRA_HOLIDAYS
 
 
+
+def initial_capital(stored: float | None, equity: float) -> float:
+    """Startkapital für "Ergebnis gesamt". Ein gespeicherter Wert von 0 oder
+    weniger stammt von einem noch leeren Konto und wird neu gesetzt."""
+    if stored is None or stored <= 0:
+        return equity
+    return stored
+
 class Engine:
     def __init__(self, settings: Settings, broker: Broker, analyst: ClaudeAnalyst,
                  ledger: Ledger, notifier: Notifier | None = None):
@@ -343,7 +351,7 @@ class Engine:
         acc = self.broker.account()
         st = self.ledger.stats()
         day = self.ledger.get("day", {})
-        start_capital = self.ledger.get("start_capital", acc.equity)
+        start_capital = initial_capital(self.ledger.get("start_capital"), acc.equity)
         self.ledger.set("start_capital", start_capital)
         self.notifier.publish_state({
             "equity": round(acc.equity, 2), "cash": round(acc.cash_available, 2),
