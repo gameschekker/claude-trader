@@ -51,6 +51,9 @@ class Settings:
     ib_port_live: int = 4003
     ib_client_id: int = 7
     market_data_type: int = 3           # 1=realtime, 3=delayed (kostenlos)
+    # Tageskurse: "yahoo" (kostenlos) oder "ibkr" (braucht Marktdaten-Abo)
+    data_source: str = "yahoo"
+    yahoo_symbols: dict[str, str] = field(default_factory=dict)  # z. B. {"SILBER": "SSLN.MI"}
     exchange: str = "IBIS"              # Xetra
     currency: str = "EUR"
     universe: list[str] = field(default_factory=lambda: list(DEFAULT_UNIVERSE))
@@ -154,6 +157,8 @@ class Settings:
     def validate(self) -> None:
         # HA liefert Auswahlfelder als Text ("3") – in Zahlen umwandeln
         self.market_data_type = int(self.market_data_type)
+        if self.data_source not in ("yahoo", "ibkr"):
+            raise ValueError("data_source muss 'yahoo' oder 'ibkr' sein")
         if self.mode not in ("paper", "live"):
             raise ValueError("mode muss 'paper' oder 'live' sein")
         if not 0 < self.max_position_pct <= 1:
