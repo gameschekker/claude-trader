@@ -47,3 +47,10 @@ def test_initial_capital_replaces_zero():
     assert initial_capital(None, 1000.0) == 1000.0
     assert initial_capital(0.0, 1000.0) == 1000.0
     assert initial_capital(800.0, 1000.0) == 800.0
+
+
+def test_startup_data_check_reports_missing():
+    from trader.main import check_data
+    import pandas as pd
+    broker = SimpleNamespace(daily_bars=lambda s, d: pd.DataFrame({"close": [1.0]}) if s != "BAD" else None)
+    assert check_data(broker, ["SAP", "BAD"]) == ["BAD"]
