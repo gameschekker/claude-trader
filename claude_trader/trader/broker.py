@@ -55,6 +55,10 @@ class IBBroker(Broker):
         self.s = settings
         self.ib = None
         self._contracts: dict = {}
+        self.data = None
+        if settings.data_source == "yahoo":
+            from .marketdata import YahooData
+            self.data = YahooData(settings.currency, settings.yahoo_symbols)
 
     def connect(self) -> None:
         from ib_async import IB
@@ -128,10 +132,12 @@ class IBBroker(Broker):
         return self.daily_bars(symbol, duration=f"{years} Y")
 
     def daily_bars(self, symbol: str, duration: str = "9 M") -> pd.DataFrame | None:
-        from ib_async import util
         c = self._contract(symbol)
         if c is None:
             return None
+        if self.data is not None:   # Tageskurse von Yahoo, IBKR nur zum Handeln
+            return self.data.bars(symbol, duration, c, self.s.commodities.get(symbol))
+        from ib_async import util
         bars = self.ib.reqHistoricalData(
             c, endDateTime="", durationStr=duration, barSizeSetting="1 day",
             whatToShow="TRADES", useRTH=True, formatDate=1,
@@ -144,14 +150,24 @@ class IBBroker(Broker):
         c = self._contract(symbol)
         if c is None:
             return None
-        [t] = self.ib.reqTickers(c)
-        last = t.marketPrice()
-        if last != last or last <= 0:  # NaN
-            last = t.close
-        if not last or last != last:
-            return None
         nz = lambda x: x if x and x == x and x > 0 else None
-        return Quote(symbol, float(last), nz(t.bid), nz(t.ask))
+        try:
+            [t] = self.ib.reqTickers(c)
+            last, bid, ask = t.marketPrice(), nz(t.bid), nz(t.ask)
+            if last != last or last <= 0:  # NaN
+                last = t.close
+        except Exception as e:
+            log.warning("IB-Kurs %s: %s", symbol, e)
+            last, bid, ask = None, None, None
+        if not last or last != last or last <= 0:
+            # ohne Marktdaten-Abo liefert IBKR oft nichts -> Yahoo (verzögert)
+            last = self.data.last_price(symbol) if self.data is not None else None
+            if last is None and self.data is not None:
+                df = self.data.bars(symbol, "5 D", c, self.s.commodities.get(symbol))
+                last = float(df["close"].iloc[-1]) if df is not None else None
+            if not last:
+                return None
+        return Quote(symbol, float(last), bid, ask)
 
     def buy_bracket(self, order: Order) -> Fill | None:
         c = self._contract(order.symbol)

@@ -74,7 +74,7 @@ Ereignisse wie Kauf, Verkauf, Stopp oder Fehler werden auf `claude_trader/event`
 
 ## Bekannte Grenzen von v0.1
 
-- Kursdaten standardmäßig **15 Min. verzögert** (kostenlos). Für Swing-Trading reicht das, für echtes Daytrading nicht.
+- **Kursdaten kommen von Yahoo Finance** (kostenlos, Tageskurse und verzögerte Kurse). IBKR liefert historische Kurse für Xetra & Co. nur mit kostenpflichtigem Marktdaten-Abo (ab 500 USD Kontostand). IBKR dient nur noch zum Handeln. Mit Abo kann man `data_source: ibkr` einstellen. Für Swing-Trading reicht das, für echtes Daytrading nicht.
 - Das „Lernen“ ist ein Gedächtnis aus gemessenen Ergebnissen, das Claude in jedem Zyklus mitbekommt. Das Modell selbst wird nicht neu trainiert.
 - Analogien beruhen auf kleinen Fallzahlen und werden nur als Zusatzhinweis genutzt.
 - Ein Backtest der Claude-Entscheidungen ist nicht aussagekräftig, weil Claude die Vergangenheit „kennt“. Die echte Prüfung ist der Papierhandel.
