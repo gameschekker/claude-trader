@@ -79,7 +79,7 @@ Ereignisse wie Kauf, Verkauf, Stopp oder Fehler werden auf `claude_trader/event`
 - Analogien beruhen auf kleinen Fallzahlen und werden nur als Zusatzhinweis genutzt.
 - Ein Backtest der Claude-Entscheidungen ist nicht aussagekräftig, weil Claude die Vergangenheit „kennt“. Die echte Prüfung ist der Papierhandel.
 - Der Feiertagskalender ist bis 2027 eingetragen (`engine.py`) und sollte jährlich geprüft werden.
-- Die Token-Preise in der Konfiguration bitte mit der aktuellen Anthropic-Preisliste abgleichen. Der Bot misst den Verbrauch, rechnet ihn aber mit diesen Preisen in Dollar um.
+- Die Token-Preise (Stand Dez. 2026: Sonnet 5.5 2 $/10 $, Haiku 5.5 0,10 $/0,50 $ je 1 Mio. Tokens) bitte gelegentlich mit der Anthropic-Preisliste abgleichen. Der Ereignis-Scan läuft mit Haiku, die Analyse mit Sonnet.
 
 ## Tests
 

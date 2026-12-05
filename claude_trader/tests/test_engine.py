@@ -120,4 +120,32 @@ def test_analyst_cost_and_tool_config():
                       client=SimpleNamespace(messages=Msgs()))
     r = a.analyze({"kandidaten": []})
     assert captured["tools"][0]["type"] == "web_search_20260318"
-    assert abs(r.cost_usd - (0.06 + 0.015 + 0.03)) < 1e-9
+    assert abs(r.cost_usd - (0.04 + 0.01 + 0.03)) < 1e-9   # Sonnet 5.5: 2 $/10 $
+    a.scan_events(["SAP"])
+    assert captured["model"] == a.s.review_model                # Ereignis-Scan mit Haiku
+    _, _, _, usd = a._cost(SimpleNamespace(input_tokens=20_000, output_tokens=1_000), a.s.review_model)
+    assert abs(usd - (0.002 + 0.0005)) < 1e-9
+
+
+def test_cycle_reconnects_once_after_socket_disconnect():
+    calls = {"reconnect": 0, "run": 0}
+
+    class B:
+        def ensure_connected(self):
+            pass
+
+        def reconnect(self):
+            calls["reconnect"] += 1
+
+    class E(Engine):
+        def __init__(self):
+            self.broker = B()
+
+        def run_cycle(self, now=None):
+            calls["run"] += 1
+            if calls["run"] == 1:
+                raise ConnectionError("Socket disconnect")
+            return {}
+
+    E()._run_slot("09:20", datetime(2026, 12, 4, 9, 20))
+    assert calls == {"reconnect": 1, "run": 2}
