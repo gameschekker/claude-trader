@@ -67,6 +67,17 @@ class IBBroker(Broker):
         self.ib.reqMarketDataType(self.s.market_data_type)
         log.info("Verbunden mit IB Gateway %s:%s (%s)", self.s.ib_host, self.s.ib_port, self.s.mode)
 
+    def reconnect(self) -> None:
+        """Tote Verbindung (z. B. nach dem nächtlichen Gateway-Neustart) neu aufbauen."""
+        try:
+            if self.ib is not None:
+                self.ib.disconnect()
+        except Exception:
+            pass
+        self.ib = None
+        _time.sleep(5)
+        self.connect()
+
     def ensure_connected(self) -> None:
         if self.ib is None or not self.ib.isConnected():
             self.connect()

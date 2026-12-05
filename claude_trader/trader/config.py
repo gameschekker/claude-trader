@@ -99,8 +99,10 @@ class Settings:
     web_search_max_uses: int = 5
     api_budget_usd_per_day: float = 0.80
     # Preise je 1 Mio. Tokens (bitte mit der aktuellen Preisliste abgleichen)
-    price_in_per_mtok: float = 3.0
-    price_out_per_mtok: float = 15.0
+    price_in_per_mtok: float = 2.0      # Sonnet 5.5
+    price_out_per_mtok: float = 10.0
+    review_price_in_per_mtok: float = 0.10   # Haiku 5.5 (Prompts bis 100k Tokens)
+    review_price_out_per_mtok: float = 0.50
     price_web_search_per_1k: float = 10.0
     cycle_times: list[str] = field(
         default_factory=lambda: ["09:20", "12:30", "16:45"]
@@ -109,7 +111,7 @@ class Settings:
     # --- Lernen & Ereignis-Analogien -----------------------------------------
     learning_min_samples: int = 8       # ab so vielen ausgewerteten Ideen greift die Anpassung
     event_scan_enabled: bool = True     # einmal täglich im ersten Zyklus
-    event_search_max_uses: int = 6
+    event_search_max_uses: int = 4       # Ereignis-Scan läuft mit dem günstigen review_model
     analog_years: int = 15              # Kurshistorie für Analogien
     analog_min_n: int = 3               # so viele historische Fälle braucht eine Aussage
 

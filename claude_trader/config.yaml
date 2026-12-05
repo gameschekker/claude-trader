@@ -1,5 +1,5 @@
 name: Claude Trader
-version: "0.3.1"
+version: "0.4.0"
 slug: claude_trader
 description: Swing-Trading-Bot mit Claude als Analyst und festen Risiko-Grenzen (nur Long, kein Hebel)
 arch:
@@ -31,8 +31,8 @@ options:
   learning_min_samples: 8
   market_data_type: 3
   data_source: yahoo
-  price_in_per_mtok: 3.0
-  price_out_per_mtok: 15.0
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 10.0
 schema:
   mode: list(paper|live)
   anthropic_api_key: password

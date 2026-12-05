@@ -148,7 +148,7 @@ class Engine:
         idx = self._bars.get(INDEX_PROXY)
         ctx = {"dax_etf": snapshot(INDEX_PROXY, idx).to_dict() if idx is not None and len(idx) >= 60 else None}
         scan = self.analyst.scan_events(self.s.tradable, ctx)
-        self.ledger.log_api(self.s.model, scan.tokens_in, scan.tokens_out, scan.searches,
+        self.ledger.log_api(self.s.review_model, scan.tokens_in, scan.tokens_out, scan.searches,
                             scan.cost_usd, "events", today)
         idx_hist = self._history(INDEX_PROXY)
         n = 0
@@ -194,6 +194,15 @@ class Engine:
                 best = sup
         return best
 
+    def _live_price(self, sym: str) -> float | None:
+        """Aktueller (ggf. verzögerter) Kurs, damit Claude das Limit daran ausrichtet."""
+        try:
+            q = self.broker.quote(sym)
+            return round(q.last, 2) if q and q.last else None
+        except Exception as e:
+            log.warning("Kurs %s nicht verfügbar: %s", sym, e)
+            return None
+
     def build_context(self, account, today: date) -> dict:
         self._refresh_bars(today)
         index_df = self._bars.get(INDEX_PROXY)
@@ -214,6 +223,7 @@ class Engine:
                     cands.append(snap)
                     have.add(sym)
         self._snaps = {c.symbol: c for c in cands}
+        live = {c.symbol: self._live_price(c.symbol) for c in cands}
         idx = snapshot(INDEX_PROXY, index_df) if index_df is not None else None
         open_rows = {t["symbol"]: t for t in self.ledger.open_trades()}
         positions = []
@@ -236,7 +246,8 @@ class Engine:
                       "freie_plaetze": self.s.max_positions - len(account.positions)},
             "markt_dax_etf": idx.to_dict() if idx else None,
             "offene_positionen": positions,
-            "kandidaten": [{**c.to_dict(), "klasse": self.s.asset_class(c.symbol)} for c in cands],
+            "kandidaten": [{**c.to_dict(), "klasse": self.s.asset_class(c.symbol),
+                            "kurs_aktuell": live.get(c.symbol)} for c in cands],
             "ereignis_analogien": events,
             "eigene_bilanz": self.ledger.stats(),
             "kalibrierung": learning.calibration(self.ledger),
@@ -379,6 +390,23 @@ class Engine:
                 self.notifier.event("Wochenrückblick", text)
         self.publish(now.date())
 
+    def _run_slot(self, t: str, now: datetime) -> None:
+        """Einen Termin ausführen. Bei Verbindungsabbruch einmal neu verbinden und wiederholen."""
+        for attempt in (1, 2):
+            try:
+                if hasattr(self.broker, "ensure_connected"):
+                    self.broker.ensure_connected()
+                if t == "17:40":
+                    self.end_of_day(now)
+                else:
+                    log.info("Zyklus %s: %s", t, self.run_cycle(now))
+                return
+            except (ConnectionError, OSError, TimeoutError) as e:
+                if attempt == 2 or not hasattr(self.broker, "reconnect"):
+                    raise
+                log.warning("Verbindung verloren (%s) – verbinde neu und wiederhole", e)
+                self.broker.reconnect()
+
     def loop(self) -> None:
         done: set[str] = set()
         while True:
@@ -392,12 +420,7 @@ class Engine:
                     if key not in done and due <= now < due + timedelta(minutes=30):
                         done.add(key)
                         try:
-                            if hasattr(self.broker, "ensure_connected"):
-                                self.broker.ensure_connected()
-                            if t == "17:40":
-                                self.end_of_day(now)
-                            else:
-                                log.info("Zyklus %s: %s", t, self.run_cycle(now))
+                            self._run_slot(t, now)
                         except Exception as e:
                             log.exception("Zyklus fehlgeschlagen")
                             self.status = f"Fehler: {e}"[:250]

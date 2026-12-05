@@ -22,6 +22,9 @@ Feste Rahmenbedingungen (werden zusätzlich im Code erzwungen, du kannst sie nic
 - Jede Order kostet mind. ca. 1,45 € plus Spread. Kleine Bewegungen lohnen sich nicht.
 - Haltedauer 1 bis 10 Handelstage. Jeder Kauf braucht Einstieg (Limit), Stop und Kursziel.
 - Kauf nur, wenn Chance/Risiko >= 1,5 und der Stop technisch sinnvoll ist (Richtwert: 2x ATR).
+- Das Limit ("entry") muss nahe "kurs_aktuell" liegen (höchstens 1 % Abweichung), sonst lehnt der
+  Code die Order ab. Die Kennzahlen beruhen auf Schlusskursen, "kurs_aktuell" ist der jetzige Kurs.
+  Richte Stop und Ziel ebenfalls am aktuellen Kurs aus.
 
 Deine Aufgabe:
 1. Recherchiere mit der Websuche gezielt, was für die Kandidaten und offenen Positionen JETZT \
@@ -168,14 +171,18 @@ class ClaudeAnalyst:
             self._client = anthropic.Anthropic(api_key=self.s.anthropic_api_key)
         return self._client
 
-    def _cost(self, usage) -> tuple[int, int, int, float]:
+    def _cost(self, usage, model: str | None = None) -> tuple[int, int, int, float]:
         tin = getattr(usage, "input_tokens", 0) or 0
         tin += getattr(usage, "cache_read_input_tokens", 0) or 0
         tin += getattr(usage, "cache_creation_input_tokens", 0) or 0
         tout = getattr(usage, "output_tokens", 0) or 0
         stu = getattr(usage, "server_tool_use", None)
         searches = (getattr(stu, "web_search_requests", 0) or 0) if stu else 0
-        usd = (tin * self.s.price_in_per_mtok + tout * self.s.price_out_per_mtok) / 1e6
+        if model and model == self.s.review_model:
+            p_in, p_out = self.s.review_price_in_per_mtok, self.s.review_price_out_per_mtok
+        else:
+            p_in, p_out = self.s.price_in_per_mtok, self.s.price_out_per_mtok
+        usd = (tin * p_in + tout * p_out) / 1e6
         usd += searches * self.s.price_web_search_per_1k / 1000
         return tin, tout, searches, round(usd, 4)
 
@@ -206,7 +213,7 @@ class ClaudeAnalyst:
                 + json.dumps(context or {}, ensure_ascii=False, default=str))
         try:
             resp = self.client.messages.create(
-                model=self.s.model, max_tokens=4000, system=EVENT_SYSTEM,
+                model=self.s.review_model, max_tokens=4000, system=EVENT_SYSTEM,
                 tools=[{"type": "web_search_20260318", "name": "web_search",
                         "max_uses": self.s.event_search_max_uses}],
                 messages=[{"role": "user", "content": user}],
@@ -214,7 +221,7 @@ class ClaudeAnalyst:
         except Exception as e:
             return EventScan(error=f"{type(e).__name__}: {e}")
         text = "\n".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
-        tin, tout, searches, usd = self._cost(resp.usage)
+        tin, tout, searches, usd = self._cost(resp.usage, self.s.review_model)
         return EventScan(parse_events(text, set(symbols)), usd, tin, tout, searches)
 
     def lesson(self, stats: dict, trades: list[dict]) -> tuple[str, float]:
