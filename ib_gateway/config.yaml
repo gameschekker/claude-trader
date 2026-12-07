@@ -1,5 +1,5 @@
 name: IB Gateway
-version: "0.1.0"
+version: "0.2.0"
 slug: ib_gateway
 description: Interactive Brokers Gateway (headless, mit IBC-Autologin) für den Claude Trader
 arch:
@@ -15,6 +15,7 @@ options:
   auto_restart_time: "11:55 PM"
   java_heap_mb: 768
   vnc_password: ""
+  login_watchdog_min: 15
 schema:
   username: str
   password: password
@@ -22,6 +23,7 @@ schema:
   auto_restart_time: str
   java_heap_mb: int(512,2048)
   vnc_password: password?
+  login_watchdog_min: int(0,60)
 ports:
   5900/tcp: null
 ports_description:
