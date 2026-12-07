@@ -19,4 +19,27 @@ mkdir -p /data/tws_settings && chown -R 1000:1000 /data/tws_settings
 export TWS_SETTINGS_PATH=/data/tws_settings
 export HOME=/home/ibgateway
 echo "Starte IB Gateway (${TRADING_MODE}) – bitte 2FA in der IBKR-Mobile-App bestätigen"
-exec setpriv --reuid=1000 --regid=1000 --init-groups /home/ibgateway/scripts/run.sh
+setpriv --reuid=1000 --regid=1000 --init-groups /home/ibgateway/scripts/run.sh &
+GW=$!
+trap 'kill -TERM "$GW" 2>/dev/null; wait "$GW"; exit 0' TERM INT
+
+# Wächter: Ist der API-Port zu lange nicht erreichbar (fehlgeschlagener Login, z. B.
+# während der IBKR-Wartung am Wochenende), beendet sich das Add-on mit Fehler und der
+# Home-Assistant-Watchdog startet es neu – inklusive neuem Login-Versuch.
+if [ "$TRADING_MODE" = "live" ]; then PORT=4001; else PORT=4002; fi
+LIMIT_MIN="$(jq -r '.login_watchdog_min // 15' "$O")"
+down=0
+while kill -0 "$GW" 2>/dev/null; do
+  sleep 60 & wait $!
+  if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
+    down=0
+  else
+    down=$((down + 1))
+    if [ "$LIMIT_MIN" -gt 0 ] && [ "$down" -ge "$LIMIT_MIN" ]; then
+      echo "Wächter: API-Port $PORT seit $down Minuten nicht erreichbar – Login offenbar fehlgeschlagen, starte neu"
+      kill -TERM "$GW" 2>/dev/null; sleep 10; kill -KILL "$GW" 2>/dev/null
+      exit 1
+    fi
+  fi
+done
+wait "$GW"
