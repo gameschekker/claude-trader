@@ -5,12 +5,38 @@ Risiko-Check."""
 from __future__ import annotations
 
 import json
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from .config import Settings
 from .models import Proposal
+
+log = logging.getLogger(__name__)
+
+
+def search_errors(content) -> list[str]:
+    """Fehlercodes der Websuche aus der Antwort (z. B. max_uses_exceeded, too_many_requests)."""
+    out = []
+    for b in content or []:
+        if getattr(b, "type", "") != "web_search_tool_result":
+            continue
+        c = getattr(b, "content", None)
+        if isinstance(c, dict):
+            code = c.get("error_code") if c.get("type") == "web_search_tool_result_error" else None
+        else:
+            code = getattr(c, "error_code", None) if getattr(c, "type", "") == "web_search_tool_result_error" else None
+        if code:
+            out.append(str(code))
+    return out
+
+
+def log_search(kind: str, searches: int, errors: list[str]) -> None:
+    if errors:
+        log.warning("Websuche %s: %d Suche(n), Fehler: %s", kind, searches, ", ".join(errors))
+    else:
+        log.info("Websuche %s: %d Suche(n), keine Fehler", kind, searches)
 
 SYSTEM = """Du bist der Analyst eines kleinen, vollautomatischen Aktien-Swing-Trading-Systems \
 für einen Privatanleger in Deutschland (Konto in EUR, Handelsplatz Xetra).
@@ -120,6 +146,7 @@ class AnalysisResult:
     tokens_out: int = 0
     searches: int = 0
     error: str = ""
+    search_errors: list[str] = field(default_factory=list)
 
 
 def _num(v):
@@ -204,9 +231,11 @@ class ClaudeAnalyst:
             return AnalysisResult(error=f"{type(e).__name__}: {e}")
         text = "\n".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
         tin, tout, searches, usd = self._cost(resp.usage)
+        errs = search_errors(resp.content)
+        log_search("Analyse", searches, errs)
         view, props = parse_response(text)
         return AnalysisResult(view, props, text, usd, tin, tout, searches,
-                              "" if props or view else "Antwort nicht lesbar")
+                              "" if props or view else "Antwort nicht lesbar", errs)
 
     def scan_events(self, symbols: list[str], context: dict | None = None) -> EventScan:
         user = (f"Heute: {datetime.now():%d.%m.%Y}. Erlaubte Symbole: {', '.join(symbols)}\n"
@@ -222,6 +251,7 @@ class ClaudeAnalyst:
             return EventScan(error=f"{type(e).__name__}: {e}")
         text = "\n".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
         tin, tout, searches, usd = self._cost(resp.usage, self.s.review_model)
+        log_search("Ereignis-Scan", searches, search_errors(resp.content))
         return EventScan(parse_events(text, set(symbols)), usd, tin, tout, searches)
 
     def lesson(self, stats: dict, trades: list[dict]) -> tuple[str, float]:

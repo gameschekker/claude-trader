@@ -149,3 +149,16 @@ def test_cycle_reconnects_once_after_socket_disconnect():
 
     E()._run_slot("09:20", datetime(2026, 12, 4, 9, 20))
     assert calls == {"reconnect": 1, "run": 2}
+
+
+def test_search_errors_are_detected():
+    from trader.analyst import search_errors
+    content = [
+        SimpleNamespace(type="text", text="x"),
+        SimpleNamespace(type="web_search_tool_result", content=[{"type": "web_search_result"}]),
+        SimpleNamespace(type="web_search_tool_result",
+                        content=SimpleNamespace(type="web_search_tool_result_error", error_code="max_uses_exceeded")),
+        SimpleNamespace(type="web_search_tool_result",
+                        content={"type": "web_search_tool_result_error", "error_code": "too_many_requests"}),
+    ]
+    assert search_errors(content) == ["max_uses_exceeded", "too_many_requests"]
