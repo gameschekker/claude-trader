@@ -318,6 +318,8 @@ class Engine:
         # Verkäufe zuerst – das macht Cash und Plätze frei
         for p in sorted(proposals, key=lambda p: p.action != "SELL"):
             if p.action == "HOLD":
+                log.info("beobachtet %s (Überzeugung %.2f): %s", p.symbol, p.conviction or 0,
+                         (p.reason or "")[:200])
                 continue
             quote = self.broker.quote(p.symbol)
             turnover = None
